@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Attack Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <style>
+        .glow-card {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+            transition: all 0.3s ease;
+        }
+        .glow-card:hover {
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.8);
+            transform: translateY(-2px);
+        }
+        .severity-critical { background-color: #ef4444; }
+        .severity-high { background-color: #f97316; }
+        .severity-medium { background-color: #eab308; }
+        .severity-low { background-color: #10b981; }
+        .attack-type { 
+            border-left-width: 4px;
+            padding-left: 0.75rem;
+        }
+        .network-node {
+            stroke: #fff;
+            stroke-width: 1.5px;
+        }
+        .network-link {
+            stroke: #999;
+            stroke-opacity: 0.6;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-gray-800 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i data-feather="shield" class="text-blue-400 h-8 w-8"></i>
+                    </div>
+                    <div class="hidden md:block">
+                        <div class="ml-10 flex items-baseline space-x-4">
+                            <a href="#" class="bg-gray-900 text-white px-3 py-2 rounded-md text-sm font-medium">Dashboard</a>
+                            <a href="#" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Threat Map</a>
+                            <a href="#" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Analytics</a>
+                            <a href="#" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Reports</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-4 flex items-center md:ml-6">
+                        <button class="bg-gray-800 p-1 rounded-full text-gray-400 hover:text-white focus:outline-none">
+                            <i data-feather="bell"></i>
+                        </button>
+                        <div class="ml-3 relative">
+                            <div>
+                                <button type="button" class="max-w-xs bg-gray-800 rounded-full flex items-center text-sm focus:outline-none" id="user-menu">
+                                    <span class="sr-only">Open user menu</span>
+                                    <div class="h-8 w-8 rounded-full bg-blue-500 flex items-center justify-center">
+                                        <i data-feather="user" class="text-white"></i>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="-mr-2 flex md:hidden">
+                    <button type="button" class="bg-gray-800 inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-white hover:bg-gray-700 focus:outline-none">
+                        <i data-feather="menu"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-white mb-2">Cyber Attack Dashboard</h1>
+                <p class="text-gray-400">Real-time visualization of security threats and attack patterns</p>
+            </div>
+            <div class="mt-4 md:mt-0 flex space-x-3">
+                <div class="relative">
+                    <select class="appearance-none bg-gray-800 border border-gray-700 rounded-md py-2 pl-3 pr-8 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option>Last 24 hours</option>
+                        <option>Last 7 days</option>
+                        <option>Last 30 days</option>
+                        <option selected>All time</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                        <i data-feather="chevron-down" class="h-4 w-4"></i>
+                    </div>
+                </div>
+                <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center">
+                    <i data-feather="refresh-cw" class="mr-2 h-4 w-4"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-gray-800 rounded-lg p-6 glow-card" data-aos="fade-up">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-400 text-sm">Total Attacks</p>
+                        <h3 class="text-2xl font-bold text-white mt-1">127</h3>
+                    </div>
+                    <div class="bg-blue-500 bg-opacity-20 p-3 rounded-full">
+                        <i data-feather="activity" class="text-blue-400 h-6 w-6"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="flex items-center text-green-400 text-sm">
+                        <i data-feather="trending-up" class="h-4 w-4 mr-1"></i>
+                        <span>12% from last period</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6 glow-card" data-aos="fade-up" data-aos-delay="100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-400 text-sm">Critical Severity</p>
+                        <h3 class="text-2xl font-bold text-white mt-1">23</h3>
+                    </div>
+                    <div class="bg-red-500 bg-opacity-20 p-3 rounded-full">
+                        <i data-feather="alert-octagon" class="text-red-400 h-6 w-6"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="flex items-center text-red-400 text-sm">
+                        <i data-feather="trending-up" class="h-4 w-4 mr-1"></i>
+                        <span>18% from last period</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6 glow-card" data-aos="fade-up" data-aos-delay="200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-400 text-sm">Attack Types</p>
+                        <h3 class="text-2xl font-bold text-white mt-1">12</h3>
+                    </div>
+                    <div class="bg-yellow-500 bg-opacity-20 p-3 rounded-full">
+                        <i data-feather="shield" class="text-yellow-400 h-6 w-6"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="flex items-center text-yellow-400 text-sm">
+                        <i data-feather="trending-up" class="h-4 w-4 mr-1"></i>
+                        <span>5 new types detected</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6 glow-card" data-aos="fade-up" data-aos-delay="300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-400 text-sm">Affected Nodes</p>
+                        <h3 class="text-2xl font-bold text-white mt-1">10</h3>
+                    </div>
+                    <div class="bg-purple-500 bg-opacity-20 p-3 rounded-full">
+                        <i data-feather="server" class="text-purple-400 h-6 w-6"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="flex items-center text-purple-400 text-sm">
+                        <i data-feather="alert-circle" class="h-4 w-4 mr-1"></i>
+                        <span>Node4 most targeted</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Attack Types Chart -->
+            <div class="bg-gray-800 rounded-lg p-6 glow-card" data-aos="fade-up">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-semibold text-white">Attack Types Distribution</h2>
+                    <div class="flex space-x-2">
+                        <button class="bg-gray-700 hover:bg-gray-600 text-white p-1 rounded">
+                            <i data-feather="filter" class="h-4 w-4"></i>
+                        </button>
+                        <button class="bg-gray-700 hover:bg-gray-600 text-white p-1 rounded">
+                            <i data-feather="more-vertical" class="h-4 w-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="h-64">
+                    <canvas id="attackTypesChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Severity Over Time Chart -->
+            <div class="bg-gray-800 rounded-lg p-6 glow-card" data-aos="fade-up" data-aos-delay="100">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-semibold text-white">Severity Over Time</h2>
+                    <div class="flex space-x-2">
+                        <button class="bg-gray-700 hover:bg-gray-600 text-white p-1 rounded">
+                            <i data-feather="calendar" class="h-4 w-4"></i>
+                        </button>
+                        <button class="bg-gray-700 hover:bg-gray-600 text-white p-1 rounded">
+                            <i data-feather="more-vertical" class="h-4 w-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="h-64">
+                    <canvas id="severityOverTimeChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Network Visualization -->
+        <div class="bg-gray-800 rounded-lg p-6 glow-card mb-8" data-aos="fade-up">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-semibold text-white">Attack Network Visualization</h2>
+                <div class="flex space-x-2">
+                    <button class="bg-gray-700 hover:bg-gray-600 text-white p-1 rounded">
+                        <i data-feather="maximize" class="h-4 w-4"></i>
+                    </button>
+                    <button class="bg-gray-700 hover:bg-gray-600 text-white p-1 rounded">
+                        <i data-feather="more-vertical" class="h-4 w-4"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="networkGraph" class="h-96 w-full rounded-md bg-gray-900"></div>
+        </div>
+
+        <!-- Recent Attacks Table -->
+        <div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-aos="fade-up">
+            <div class="px-6 py-4 border-b border-gray-700 flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-white">Recent Attack Events</h2>
+                <button class="text-blue-400 hover:text-blue-300 text-sm flex items-center">
+                    <i data-feather="download" class="h-4 w-4 mr-1"></i> Export
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-700">
+                    <thead class="bg-gray-700">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Event ID</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Timestamp</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Source IP</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Attack Type</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Severity</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Target</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-gray-800 divide-y divide-gray-700">
+                        <tr class="hover:bg-gray-700">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-blue-400">EVT-688508</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">2025-09-06 13:31</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-300">63.58.36.189</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="attack-type border-red-500 text-sm text-red-400">Command Injection</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs rounded-full severity-medium">Medium</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">Node4 → Service1</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-blue-400 hover:text-blue-300 mr-3">
+                                    <i data-feather="eye" class="h-4 w-4"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-300">
+                                    <i data-feather="more-vertical" class="h-4 w-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-700">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-blue-400">EVT-476417</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">2025-08-18 03:20</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-300">223.2.195.207</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="attack-type border-yellow-500 text-sm text-yellow-400">Directory Traversal</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs rounded-full severity-low">Low</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">Node7 → Service2</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-blue-400 hover:text-blue-300 mr-3">
+                                    <i data-feather="eye" class="h-4 w-4"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-300">
+                                    <i data-feather="more-vertical" class="h-4 w-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-700">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-blue-400">EVT-996865</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">2025-09-06 02:31</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-300">172.17.66.196</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="attack-type border-purple-500 text-sm text-purple-400">File Upload Abuse</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs rounded-full severity-medium">Medium</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">Node5 → Service2</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-blue-400 hover:text-blue-300 mr-3">
+                                    <i data-feather="eye" class="h-4 w-4"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-300">
+                                    <i data-feather="more-vertical" class="h-4 w-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-700">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-blue-400">EVT-817870</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">2025-09-02 16:51</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-300">54.172.69.180</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="attack-type border-red-500 text-sm text-red-400">Command Injection</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs rounded-full severity-critical">Critical</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">Node5 → Service4</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-blue-400 hover:text-blue-300 mr-3">
+                                    <i data-feather="eye" class="h-4 w-4"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-300">
+                                    <i data-feather="more-vertical" class="h-4 w-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-700">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-blue-400">EVT-881177</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">2025-08-27 01:45</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-300">55.234.242.146</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="attack-type border-orange-500 text-sm text-orange-400">SQL Injection</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs rounded-full severity-high">High</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">Node3 → Service4</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-blue-400 hover:text-blue-300 mr-3">
+                                    <i data-feather="eye" class="h-4 w-4"></i>
+                                </button>
+                                <button class="text-gray-400 hover:text-gray-300">
+                                    <i data-feather="more-vertical" class="h-4 w-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-700 flex items-center justify-between">
+                <div class="text-sm text-gray-400">
+                    Showing <span class="font-medium">1</span> to <span class="font-medium">5</span> of <span class="font-medium">127</span> results
+                </div>
+                <div class="flex space-x-2">
+                    <button class="px-3 py-1 rounded-md bg-gray-700 text-gray-300 hover:bg-gray-600">
+                        Previous
+                    </button>
+                    <button class="px-3 py-1 rounded-md bg-blue-600 text-white hover:bg-blue-700">
+                        Next
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 border-t border-gray-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center">
+                    <i data-feather="shield" class="text-blue-400 h-6 w-6"></i>
+                    <span class="ml-2 text-white font-medium">CyberShield</span>
+                </div>
+                <div class="mt-4 md:mt-0 text-sm text-gray-400">
+                    © 2025 Cyber Security Dashboard. All rights reserved.
+                </div>
+                <div class="mt-4 md:mt-0 flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <i data-feather="github" class="h-5 w-5"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <i data-feather="twitter" class="h-5 w-5"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <i data-feather="linkedin" class="h-5 w-5"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize AOS animations
+        AOS.init({
+            duration: 800,
+            easing: 'ease-in-out',
+            once: true
+        });
+
+        // Initialize feather icons
+        feather.replace();
+
+        // Attack Types Chart
+        const attackTypesCtx = document.getElementById('attackTypesChart').getContext('2d');
+        const attackTypesChart = new Chart(attackTypesCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['SQL Injection', 'Command Injection', 'Directory Traversal', 'File Upload', 'XSS', 'CSRF', 'RFI', 'Brute Force', 'Credential Stuffing', 'RCE', 'Port Scan', 'LFI'],
+                datasets: [{
+                    data: [18, 15, 12, 10, 8, 7, 6, 5, 5, 4, 3, 2],
+                    backgroundColor: [
+                        '#ef4444', '#f97316', '#eab308', '#84cc16', '#10b981', 
+                        '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#d946ef', 
+                        '#ec4899', '#f43f5e'
+                    ],
+                    borderWidth: 0,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            color: '#e5e7eb',
+                            font: {
+                                family: 'Inter, sans-serif'
+                            },
+                            padding: 20,
+                            usePointStyle: true,
+                            pointStyle: 'circle'
+                        }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+
+        // Severity Over Time Chart
+        const severityOverTimeCtx = document.getElementById('severityOverTimeChart').getContext('2d');
+        const severityOverTimeChart = new Chart(severityOverTimeCtx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
+                datasets: [
+                    {
+                        label: 'Critical',
+                        data: [2, 3, 1, 4, 3, 5, 2, 6, 5],
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: 'High',
+                        data: [5, 4, 6, 5, 7, 4, 6, 5, 7],
+                        borderColor: '#f97316',
+                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: 'Medium',
+                        data: [8, 7, 9, 8, 6, 7, 9, 8, 10],
+                        borderColor: '#eab308',
+                        backgroundColor: 'rgba(234, 179, 8, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: 'Low',
+                        data: [12, 10, 11, 13, 12, 14, 11, 13, 15],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            color: '#e5e7eb',
+                            font: {
+                                family: 'Inter, sans-serif'
+                            },
+                            usePointStyle: true,
+                            pointStyle: 'circle'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#9ca3af'
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: 'rgba(156, 163, 175, 0.1)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#9ca3af'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Network Graph Visualization
+        document.addEventListener('DOMContentLoaded', function() {
+            const width = document.getElementById('networkGraph').clientWidth;
+            const height = 384;
+
+            // Sample data for the network graph
+            const nodes = [
+                { id: 1, name: "Node1", group: 1 },
+                { id: 2, name: "Node2", group: 1 },
+                { id: 3, name: "Node3", group: 1 },
+                { id: 4, name: "Node4", group: 1 },
+                { id: 5, name: "Node5", group: 1 },
+                { id: 6, name: "Node6", group: 1 },
+                { id: 7, name: "Node7", group: 1 },
+                { id: 8, name: "Node8", group: 1 },
+                { id: 9, name: "Node9", group: 1 },
+                { id: 10, name: "Node10", group: 1 },
+                { id: 11, name: "Service1", group: 2 },
+                { id: 12, name: "Service2", group: 2 },
+                { id: 13, name: "Service3", group: 2 },
+                { id: 14, name: "Service4", group: 2 },
+                { id: 15, name: "Service5", group: 2 },
+                { id: 16, name: "Service6", group: 2 },
+                { id: 17, name: "Service7", group: 2 },
+                { id: 18, name: "Service8", group: 2 }
+            ];
+
+            const links = [
+                { source: 1, target: 11, value: 5 },
+                { source: 1, target: 15, value: 3 },
+                { source: 2, target: 11, value: 7 },
+                { source: 2, target: 14, value: 4 },
+                { source: 3, target: 12, value: 2 },
+                { source: 4, target: 11, value: 9 },
+                { source: 4, target: 13, value: 6 },
+                { source: 5, target: 12, value: 8 },
+                { source: 5, target: 14, value: 5 },
+                { source: 6, target: 15, value: 3 },
+                { source: 7, target: 12, value: 4 },
+                { source: 7, target: 16, value: 2 },
+                { source: 8, target: 11, value: 5 },
+                { source: 9, target: 14, value: 6 },
+                { source: 10, target: 12, value: 7 }
+            ];
+
+            const color = d3.scaleOrdinal()
+                .domain([1, 2])
+                .range(["#3b82f6", "#10b981"]);
+
+            const simulation = d3.forceSimulation(nodes)
+                .force("link", d3.forceLink(links).id(d => d.id).distance(100))
+                .force("charge", d3.forceManyBody().strength(-300))
+                .force("center", d3.forceCenter(width / 2, height / 2))
+                .force("x", d3.forceX(width / 2).strength(0.05))
+                .force("y", d3.forceY(height / 2).strength(0.05));
+
+            const svg = d3.select("#networkGraph")
+                .append("svg")
+                .attr("width", width)
+                .attr("height", height)
+                .attr("viewBox", [0, 0, width, height]);
+
+            const link = svg.append("g")
+                .attr("stroke-opacity", 0.6)
+                .selectAll("line")
+                .data(links)
+                .join("line")
+                .attr("class", "network-link")
+                .attr("stroke-width", d => Math.sqrt(d.value));
+
+            const node = svg.append("g")
+                .selectAll("circle")
+                .data(nodes)
+                .join("circle")
+                .attr("class", "network-node")
+                .attr("r", d => d.group === 1 ? 10 : 8)
+                .attr("fill", d => color(d.group))
+                .call(drag(simulation));
+
+            node.append("title")
+                .text(d => d.name);
+
+            simulation.on("tick", () => {
+                link
+                    .attr("x1", d => d.source.x)
+                    .attr("y1", d => d.source.y)
+                    .attr("x2", d => d.target.x)
+                    .attr("y2", d => d.target.y);
+
+                node
+                    .attr("cx", d => d.x)
+                    .attr("cy", d => d.y);
+            });
+
+            function drag(simulation) {
+                function dragstarted(event) {
+                    if (!event.active) simulation.alphaTarget(0.3).restart();
+                    event.subject.fx = event.subject.x;
+                    event.subject.fy = event.subject.y;
+                }
+
+                function dragged(event) {
+                    event.subject.fx = event.x;
+                    event.subject.fy = event.y;
+                }
+
+                function dragended(event) {
+                    if (!event.active) simulation.alphaTarget(0);
+                    event.subject.fx = null;
+                    event.subject.fy = null;
+                }
+
+                return d3.drag()
+                    .on("start", dragstarted)
+                    .on("drag", dragged)
+                    .on("end", dragended);
+            }
+        });
+    </script>
+</body>
+</html>
